@@ -18,15 +18,18 @@
     "dev": "wrangler dev --local"
   },
   "dependencies": {
-    "hono": "^4.13.18"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
-    "@redocly/cli": "^2.78.0",
-    "@types/node": "^26.6.6",
+    "@redocly/cli": "^2.87.0",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.162.0",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
