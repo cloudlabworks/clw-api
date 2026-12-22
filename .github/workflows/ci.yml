@@ -71,3 +71,15 @@ jobs:
       - name: OpenAPI lint
         working-directory: worker
         run: npm run lint:openapi
+
+      - name: Release evidence tests
+        run: node --test scripts/release-evidence.test.mjs
+      - name: Package tested API release
+        run: node scripts/package-recovery-release.mjs "$RUNNER_TEMP/clw-api-build"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: api-recovery-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/clw-api-build/release/
+          if-no-files-found: error
+          retention-days: 14

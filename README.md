@@ -172,9 +172,25 @@ After editing `openapi/openapi.yaml`, run `npm run build:openapi` in `worker/` t
 
 ## Deployment
 
-The Worker `clw-api` serves the Custom Domain `api.cloudlabworks.dev` (`routes` with
-`custom_domain: true` in [`worker/wrangler.jsonc`](worker/wrangler.jsonc)); `workers.dev` is off.
-Deploy with `npx wrangler deploy` in `worker/` after building the Wasm and the app.
+The production custom domain `api.cloudlabworks.dev` is bound to the recovery
+Worker. Do not use `wrangler deploy` with the development config for production.
+
+Run the gate from the reviewed repository with GitHub CLI and Wrangler
+authenticated. Set `CLOUDFLARE_ACCOUNT_ID` to the reviewed Cloudflare account
+and use the exact Wrangler version pinned by the Worker lockfile:
+
+```sh
+node scripts/release-recovery.mjs preflight "$COMMIT" "$BUILD_RUN" "$SECURITY_RUN" "$ACTIVE_VERSION" "$WRANGLER"
+node scripts/release-recovery.mjs release "$COMMIT" "$BUILD_RUN" "$SECURITY_RUN" "$ACTIVE_VERSION" "$WRANGLER"
+```
+
+Use full commit and version identifiers and numeric run IDs. The preflight is
+read-only. The release refuses stale CI, a different active baseline or domain
+binding, and unexpected remote modules. It verifies upload bytes before
+promotion, then checks live traffic, settings and smoke; it retains the prior
+version for rollback. This gate governs this repository release path, not
+alternate Cloudflare credentials or dashboard operations.
+
 
 ## License
 
