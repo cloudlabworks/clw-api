@@ -76,7 +76,7 @@ const settings = async () => {
   return rest;
 };
 const subdomain = () => json(script + '/subdomain');
-const modules = evidence.content.files.filter(f => f.path === 'index.js' || f.path.endsWith('.wasm') && !f.path.startsWith('assets/'));
+const modules = evidence.content.files.filter(f => f.path.startsWith('modules/'));
 const manifest = dirManifest(bundle).files.filter(f => f.path !== 'manifest.json');
 assert.deepEqual(manifest, evidence.content.files);
 async function verifyBytes(id) {
@@ -84,7 +84,7 @@ async function verifyBytes(id) {
   const data = Array.from((await read(script+'/content/v2', r => r.formData())).entries());
   assert.equal(data.length, modules.length);
   for (const f of modules) {
-    const matches = data.filter(([name]) => name === f.path);
+    const matches = data.filter(([name]) => name === f.path.slice('modules/'.length));
     assert.equal(matches.length, 1, 'unexpected remote module set');
     const part = matches[0][1];
     assert.equal(sha(typeof part==='string' ? Buffer.from(part) : Buffer.from(await part.arrayBuffer())), f.sha256);

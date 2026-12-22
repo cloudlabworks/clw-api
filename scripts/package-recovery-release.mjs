@@ -28,12 +28,13 @@ assert.ok(entries.every(n => ['index.js', 'index.js.map', 'README.md', ...wasm].
   'unexpected bundled files');
 const release = join(out, 'release');
 mkdirSync(release);
-for (const name of ['index.js', ...wasm]) cpSync(join(bundled, name), join(release, name));
+mkdirSync(join(release, 'modules'));
+for (const name of ['index.js', ...wasm]) cpSync(join(bundled, name), join(release, 'modules', name));
 cpSync(join(root, 'app/dist'), join(release, 'assets'), {recursive:true});
 const conf = {
-  name:'clw-api-recovery-stage', main:'index.js', compatibility_date:'2026-10-01',
+  name:'clw-api-recovery-stage', main:'modules/index.js', compatibility_date:'2026-10-01',
   workers_dev:false, preview_urls:false, send_metrics:false, routes:[],
-  no_bundle:true, find_additional_modules:true, base_dir:'.',
+  no_bundle:true, find_additional_modules:true, base_dir:'modules',
   rules:[{type:'CompiledWasm', globs:wasm, fallthrough:false}],
   assets:{directory:'assets',binding:'ASSETS',not_found_handling:'none'},
   ratelimits:[
@@ -41,7 +42,7 @@ const conf = {
     {name:'RL_CHECK',namespace_id:'4202',simple:{limit:20,period:60}}
   ]
 };
-assert.ok(readFileSync(join(release, 'index.js'), 'utf8').includes(wasm[0]), 'Wasm import not found');
+assert.ok(readFileSync(join(release, 'modules', 'index.js'), 'utf8').includes(wasm[0]), 'Wasm import not found');
 writeFileSync(join(release, 'wrangler.json'), JSON.stringify(conf, null, 2) + '\n');
 writeFileSync(join(release, 'manifest.json'), JSON.stringify({
   commit, wrangler:JSON.parse(readFileSync(join(worker, 'node_modules/wrangler/package.json'))).version,
