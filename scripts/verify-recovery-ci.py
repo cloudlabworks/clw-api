@@ -67,11 +67,11 @@ def verify(commit, ci_id, security_id, out):
         require(manifest['content'] == {'files': files, 'digest': digest}, 'manifest mismatch')
         modules = sorted(n for n in names if not n.startswith('assets/') and
                          n not in ('manifest.json', 'wrangler.json'))
-        require(len(modules) == 2 and 'index.js' in modules and
-                any(re.fullmatch(r'[0-9a-f]+-receipt_check_bg\.wasm', m) for m in modules), 'unexpected modules')
+        require(len(modules) == 2 and 'modules/index.js' in modules and
+                any(re.fullmatch(r'modules/[0-9a-f]+-receipt_check_bg\.wasm', m) for m in modules), 'unexpected modules')
         require('assets/index.html' in names, 'missing app')
         conf = json.loads(archive.read('wrangler.json'))
-        require(conf['name'] == 'clw-api-recovery-stage' and conf['main'] == 'index.js'
+        require(conf['name'] == 'clw-api-recovery-stage' and conf['main'] == 'modules/index.js' and conf['base_dir'] == 'modules'
                 and conf['routes'] == [] and conf['assets']['directory'] == 'assets'
                 and conf['no_bundle'] is True and conf['workers_dev'] is False
                 and conf['preview_urls'] is False, 'unexpected recovery target/config')
