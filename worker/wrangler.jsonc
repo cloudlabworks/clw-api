@@ -4,10 +4,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "send_metrics": false,
-  // Development config: must never attach the production custom domain.
+  // Served only on the Custom Domain; Cloudflare creates the DNS record and certificate.
   "workers_dev": false,
-  "preview_urls": false,
-  "routes": [],
+  "routes": [
+    {
+      "pattern": "api.cloudlabworks.dev",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "../app/dist",
     "binding": "ASSETS",
