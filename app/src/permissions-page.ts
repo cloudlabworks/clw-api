@@ -54,6 +54,7 @@ export async function renderPermissions(main: HTMLElement): Promise<void> {
 
   let doc: RoleDoc | undefined;
   let shown: Record<string, string[]> = {};
+  let requestSequence = 0;
 
   function fillRoles(): void {
     clear(roleSelect);
@@ -87,7 +88,44 @@ export async function renderPermissions(main: HTMLElement): Promise<void> {
     for (const [key, value] of Object.entries(doc.notes)) {
       meta.append(h("dt", {}, key.replace(/_/g, " ")), h("dd", {}, String(value)));
     }
-    details.append(h("h2", {}, `${doc.cloud} / ${doc.role}`), meta, copy);
+    const url = `https://api.cloudlabworks.dev/v1/nc2/permissions/${encodeURIComponent(doc.cloud)}/${encodeURIComponent(doc.role)}`;
+    const curl = `curl --fail-with-body "${url}"`;
+    const config = [
+      'terraform {',
+      '  required_providers {',
+      '    cloudlabworks = { source = "cloudlabworks/cloudlabworks" }',
+      '  }',
+      '}',
+      '',
+      'data "cloudlabworks_nc2_permissions" "role" {',
+      `  cloud = ${JSON.stringify(doc.cloud)}`,
+      `  role  = ${JSON.stringify(doc.role)}`,
+      '}',
+    ].join("\n");
+    const block = (heading: string, value: string) => {
+      const button = h("button", { type: "button", class: "secondary" }, `Copy ${heading}`);
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          status.textContent = `Copied ${heading}.`;
+        } catch {
+          status.textContent = "Copy failed; select the text and copy it by hand.";
+        }
+      });
+      return h("div", {}, h("h4", {}, heading), button, h("pre", {}, h("code", {}, value)));
+    };
+    const playground = h(
+      "details",
+      { id: "api-playground" },
+      h("summary", {}, "API playground: request, response and provider example"),
+      h("p", {}, "This is the full API response for the selected role, independent of the list filter. The lookup does not change IAM permissions."),
+      h("p", {}, h("a", { href: "/openapi.json" }, "OpenAPI contract"), " · ", h("a", { href: url }, "Open JSON response")),
+      block("curl request", curl),
+      block("JSON response", JSON.stringify(doc, null, 2)),
+      h("p", {}, "The Terraform/OpenTofu example requires the CloudLab Works provider. Check its ", h("a", { href: "https://github.com/cloudlabworks/terraform-provider-cloudlabworks" }, "release status"), " before running it."),
+      block("HCL example", config),
+    );
+    details.append(h("h2", {}, `${doc.cloud} / ${doc.role}`), meta, copy, playground);
 
     for (const [name, items] of Object.entries(shown)) {
       const all = doc.lists[name]?.length ?? 0;
@@ -104,12 +142,18 @@ export async function renderPermissions(main: HTMLElement): Promise<void> {
   async function loadRole(): Promise<void> {
     const cloud = cloudSelect.value;
     const role = roleSelect.value;
+    const sequence = ++requestSequence;
+    doc = undefined;
+    clear(details);
     if (!cloud || !role) return;
     status.textContent = `Loading ${cloud} / ${role}...`;
     status.classList.remove("error");
     try {
-      doc = await api.role(cloud, role);
+      const next = await api.role(cloud, role);
+      if (sequence !== requestSequence) return;
+      doc = next;
     } catch (err) {
+      if (sequence !== requestSequence) return;
       doc = undefined;
       clear(details);
       status.textContent = `Could not load ${cloud} / ${role}: ${errorText(err)}.`;
