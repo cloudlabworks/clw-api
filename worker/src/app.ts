@@ -214,9 +214,9 @@ export function createApp(check: Checker) {
     app.all(path, methodNotAllowed("GET"));
   }
 
-  // The explorer app. Cloudflare serves static assets before the Worker runs, so this only
-  // handles requests the asset layer passed through.
+  // Forward explorer assets if a request reaches the Worker instead of the static router.
   app.get("/", (c) => c.env.ASSETS.fetch(c.req.raw));
+  app.get("/assets/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
   app.notFound((c) => error(c, 404, "not_found", `no route for ${c.req.method} ${c.req.path}`));
   app.onError((_err, c) => error(c, 500, "internal", "internal error"));
