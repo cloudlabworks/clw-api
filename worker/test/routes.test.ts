@@ -300,6 +300,14 @@ describe("POST /v1/receipts/check", () => {
 });
 
 describe("static app and unknown paths", () => {
+  it("forwards versioned explorer assets if they reach the Worker", async () => {
+    assetsFetch.mockClear();
+    const request = new Request("https://api.cloudlabworks.dev/assets/index-fresh.js");
+    const result = await worker.fetch(request, env);
+    expect(result.status).toBe(200);
+    expect(assetsFetch).toHaveBeenCalledExactlyOnceWith(request);
+  });
+
   it("passes / through to the assets binding", async () => {
     assetsFetch.mockClear();
     const res = await get("/");
