@@ -7,6 +7,17 @@ gives the same report.
 The rules are a port of `deterministic_checks` from the CloudLab Works done-claim checker
 (Python, AWS Lambda + Bedrock). There they ran before one model call; here they stand alone.
 
+## Install and try it
+
+Requires Rust 1.81 or newer. The example sends a test summary to the local CLI.
+
+```sh
+cargo install receipt-check --version 0.1.0 --locked
+receipt-check --claim "tests pass" --evidence "test result: ok. 22 passed"
+```
+
+The example returns `supported`. The checker flags gaps in the evidence. It cannot independently confirm that the tests ran.
+
 ## Flags and verdict
 
 | flag | raised when |

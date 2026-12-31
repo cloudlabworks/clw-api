@@ -7,6 +7,20 @@ re-reads the files and tells you which items are still true to their source.
 
 No model calls, no embeddings, no network: the same files and flags give the same pack.
 
+## Install and try it
+
+Requires Rust 1.88 or newer. Run these commands in an empty scratch directory.
+
+```sh
+cargo install receipt-pack --version 0.1.0 --locked
+mkdir notes
+echo "Restart the gateway after upgrading." > notes/maintenance.md
+receipt-pack build --task "restart the gateway" --root notes --format json --out pack.json
+receipt-pack verify pack.json
+```
+
+The first verification should report one fresh item. Edit the note and verify again to see which evidence changed. Packs can include source excerpts and local paths, so review them before sharing.
+
 ## What an item carries
 
 - **Provenance**: path relative to the root, line range, SHA-256 of the excerpt, and in a git

@@ -9,7 +9,7 @@ repository = "https://github.com/cloudlabworks/clw-api"
 readme = "README.md"
 keywords = ["receipts", "verification", "evidence", "wasm"]
 categories = ["command-line-utilities", "text-processing", "wasm"]
-publish = false
+publish = ["crates-io"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]

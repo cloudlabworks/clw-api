@@ -2,14 +2,14 @@
 name = "receipt-pack"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.81"
+rust-version = "1.88"
 description = "Token-capped context packs with provenance, kinds and score breakdowns. No model calls."
 license = "MIT"
 repository = "https://github.com/cloudlabworks/clw-api"
 readme = "README.md"
 keywords = ["context", "provenance", "bm25", "memory", "receipts"]
 categories = ["command-line-utilities", "text-processing"]
-publish = false
+publish = ["crates-io"]
 
 [[bin]]
 name = "receipt-pack"
