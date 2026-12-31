@@ -101,7 +101,7 @@ pub fn parse_frontmatter(lines: &[&str]) -> Frontmatter {
             _ => {
                 if let Some(prio) = DATE_KEYS.iter().position(|d| *d == key) {
                     if let Some(days) = parse_date(v) {
-                        if best_date.as_ref().map_or(true, |(p, _, _)| prio < *p) {
+                        if best_date.as_ref().is_none_or(|(p, _, _)| prio < *p) {
                             best_date = Some((prio, key.clone(), days));
                         }
                     }
@@ -168,7 +168,7 @@ pub fn is_rule_bullet(line: &str) -> bool {
     let rest = rest.trim_start().trim_start_matches(['*', '_']);
     ["Always", "Never", "Prefer"].iter().any(|w| {
         rest.strip_prefix(w)
-            .is_some_and(|after| after.chars().next().map_or(true, |c| !c.is_alphanumeric()))
+            .is_some_and(|after| after.chars().next().is_none_or(|c| !c.is_alphanumeric()))
     })
 }
 
