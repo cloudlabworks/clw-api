@@ -22,9 +22,11 @@ export function charCount(text: string): number {
   return [...text].length;
 }
 
-/** Hash route ("#/receipts") to page name; unknown or empty routes fall back to permissions. */
-export type Page = "permissions" | "receipts";
+/** Keep existing deep links and use the playground as the public landing page. */
+export type Page = "playground" | "permissions" | "receipts";
 
 export function routeFromHash(hash: string): Page {
-  return hash.replace(/^#\/?/, "").split(/[/?]/)[0] === "receipts" ? "receipts" : "permissions";
+  const route = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  if (route === "receipts" || route === "permissions") return route;
+  return !route || route === "playground" || route === "main" ? "playground" : "permissions";
 }
