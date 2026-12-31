@@ -178,3 +178,41 @@ test("CLI exit codes: 0 proven, 3 unproven, 1 fail, 2 usage", () => {
     cleanup();
   }
 });
+import { digest, verifyStatic } from "./verify-static.mjs";
+
+const files = [
+  { path: "assets/index.html", sha256: digest("new") },
+  { path: "assets/assets/index-a.css", sha256: digest("a") },
+  { path: "assets/assets/index-b.js", sha256: digest("b") },
+];
+const sample = path => new Response(path === "/" ? "new" : path.endsWith(".css") ? "a" : "b");
+test("static verification waits for the prior root and late CSS, then checks the entire revision", async () => {
+  const waits = [];
+  const seen = [];
+  await verifyStatic(files, digest("old"), async path => {
+    seen.push(path);
+    if (!waits.length) return new Response("old");
+    if (waits.length === 1 && path.endsWith(".css")) return new Response("", { status: 404 });
+    return sample(path);
+  }, async ms => waits.push(ms));
+  assert.deepEqual(waits, [1000, 2000]);
+  assert.deepEqual(seen.slice(-3), ["/", "/assets/index-a.css", "/assets/index-b.js"]);
+});
+test("persistent static 404s fail after a bounded wait", async () => {
+  const waits = [];
+  await assert.rejects(verifyStatic(files, digest("old"), async path =>
+    path.endsWith(".js") ? new Response("", { status: 404 }) : sample(path),
+    async ms => waits.push(ms)), /did not converge/);
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000]);
+});
+test("mismatched bytes, unexpected HTML and server errors fail without a retry", async () => {
+  for (const broken of ["/", "/assets/index-a.css", "/assets/index-b.js"]) {
+    for (const status of [200, 500]) {
+      const waits = [];
+      await assert.rejects(verifyStatic(files, digest("old"), async path =>
+        path === broken ? new Response("unknown", { status }) : sample(path),
+        async ms => waits.push(ms)), { name: "AssertionError" });
+      assert.deepEqual(waits, []);
+    }
+  }
+});

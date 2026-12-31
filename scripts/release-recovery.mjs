@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirManifest, parseVersionId } from './release-evidence.mjs';
 
+import { verifyStatic } from './verify-static.mjs';
+
 process.umask(0o077);
 const [mode, commit, ci, security, active, wranglerArg] = process.argv.slice(2);
 assert.ok(['verify', 'preflight', 'release'].includes(mode), 'mode: verify, preflight or release');
@@ -91,20 +93,20 @@ async function verifyBytes(id) {
   }
   assert.equal(await latest(), id);
 }
-async function smoke(checkAssets) {
-  for (const path of ['/healthz','/openapi.json', '/']) {
-    const r = await fetch('https://' + host + path, {redirect:'error', signal:AbortSignal.timeout(15000)});
+async function smoke(checkAssets, priorHome) {
+  const get = path => fetch('https://' + host + path, {
+    redirect:'error', signal:AbortSignal.timeout(15000), cache:'no-store',
+  });
+  for (const path of ['/healthz','/openapi.json']) {
+    const r = await get(path);
     assert.equal(r.status, 200, path);
-    if (path !== '/') assert.match(r.headers.get('content-type') ?? '', /json/);
+    assert.match(r.headers.get('content-type') ?? '', /json/);
+    await r.body?.cancel();
   }
-  if (checkAssets) {
-    for (const f of evidence.content.files.filter(f => f.path.startsWith('assets/assets/'))) {
-      const r = await fetch('https://' + host + '/' + f.path.slice('assets/'.length),
-        {redirect:'error', signal:AbortSignal.timeout(15000)});
-      assert.equal(r.status, 200, f.path);
-      assert.equal(sha(Buffer.from(await r.arrayBuffer())), f.sha256, f.path);
-    }
-  }
+  if (checkAssets) return verifyStatic(evidence.content.files, priorHome, get);
+  const home = await get('/');
+  assert.equal(home.status, 200, '/');
+  return sha(Buffer.from(await home.arrayBuffer()));
 }
 const baseline = await deployment();
 assert.equal(baseline.version, active);
@@ -114,7 +116,7 @@ assert.ok(prior.resources.script.etag, 'missing rollback identity');
 const configBefore = await settings();
 const previews = await subdomain();
 assert.deepEqual(previews, {enabled:false,previews_enabled:false});
-await smoke(false);
+const priorHome = await smoke(false);
 writeFileSync(join(work,'before.json'), JSON.stringify({baseline, etag:prior.resources.script.etag, route, previews}));
 if (mode === 'preflight') process.exit(0);
 const config = join(bundle, 'wrangler.json');
@@ -143,7 +145,7 @@ try {
   assert.deepEqual(await settings(),configBefore);
   assert.deepEqual(await domains(),route);
   assert.deepEqual(await subdomain(),previews);
-  await smoke(true);
+  await smoke(true, priorHome);
   assert.equal((await deployment()).version,candidate);
   assert.equal((await version(active)).resources.script.etag,prior.resources.script.etag);
   writeFileSync(join(work,'verified.json'), JSON.stringify({commit,ci,security,candidate,rollback:active,digest:evidence.content.digest}));
