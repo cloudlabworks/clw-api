@@ -99,7 +99,7 @@ export function renderPlayground(root: HTMLElement) {
       lastGroup = item.group;
     }
     menu.append(h("a", { href: "#/playground/" + item.id, "aria-current": item === scenario ? "page" : undefined },
-      item.title, h("span", { "aria-hidden": true }, "→")));
+      item.title, h("span", { "aria-hidden": "true" }, "→")));
     select.append(h("option", { value: item.id, selected: item === scenario }, item.title));
   }
   select.addEventListener("change", () => { location.hash = "/playground/" + select.value; });
@@ -110,7 +110,8 @@ export function renderPlayground(root: HTMLElement) {
   let controller: AbortController | undefined;
   const calls = () => requests(scenario, sample);
   const response = h("div", { class: "pg-response", hidden: true });
-  const run = h("button", { class: "pg-run", type: "button" }, scenario.id === "gcp" ? "Run both requests" : "Run request");
+  const label = scenario.id === "gcp" ? "Run both requests" : "Run request";
+  const run = h("button", { class: "pg-run", type: "button", "aria-label": label }, label);
   const status = h("span", { role: "status", class: "pg-status" });
   const body = h("div", { class: "pg-input" });
   const code = codeBlock(() => snippet(calls(), language), "request code");
@@ -183,7 +184,7 @@ export function renderPlayground(root: HTMLElement) {
       });
       response.append(result);
       response.hidden = false;
-      status.textContent = `${results.length > 1 ? "Both requests succeeded" : "Success"} · ${elapsed} ms`;
+      status.textContent = `${results.length > 1 ? "Two responses" : "Response received"} · ${elapsed} ms`;
     } catch (err) {
       if (revision !== id || !root.isConnected) return;
       status.textContent = current.signal.aborted ? "Request timed out. Try again." :

@@ -79,7 +79,7 @@ export function snippet(calls: Example[], lang: Language): string {
     const body = call.body && JSON.stringify(call.body);
     const name = calls.length === 1 ? "result" : i === 0 ? "consoleRole" : "nodesRole";
     if (lang === "cURL") {
-      lines.push(`curl -fsS ${quote(url)}` + (body ? " \\\n  -H 'Content-Type: application/json' \\\n  --data " + quote(body) : "") + "\necho");
+      lines.push(`curl -fsS ${quote(url)}` + (body ? " \\\n  -H 'Content-Type: application/json' \\\n  --data " + quote(body) : "") + " && printf '\\n'");
     } else if (lang === "JavaScript") {
       const opt = body ? `, {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${body})\n}` : "";
       lines.push(`const res${i} = await fetch(${JSON.stringify(url)}${opt});`,
@@ -97,6 +97,28 @@ export function snippet(calls: Example[], lang: Language): string {
     "console.log(consoleRole.lists.permissions.filter(p => nodes.has(p)));");
   if (calls.length === 2 && lang === "Python") lines.push(
     'print(sorted(set(consoleRole["lists"]["permissions"]) & set(nodesRole["lists"]["permissions"])))');
+  // Show the decision field as well as the complete response.
+  const path = calls[0]?.path;
+  if (lang === "JavaScript") {
+    if (path === "/v1/receipts/check") lines.push("console.log(result.verdict, result.missing_terms, result.flags);");
+    if (path === "/v1/nc2/permissions") lines.push(
+      "for (const cloud of result.clouds) {",
+      "  for (const role of cloud.roles) console.log(cloud.cloud, role.role, role.source.fetched);", "}");
+    if (path?.includes("/azure/")) lines.push(
+      "for (const [group, entries] of Object.entries(result.lists)) {",
+      '  console.log(group, entries.filter(p => p.startsWith("Microsoft.Storage/")));', "}");
+    if (path?.includes("/aws/")) lines.push("console.log(result.lists.managed_policies, result.lists.roles_created);");
+  }
+  if (lang === "Python") {
+    if (path === "/v1/receipts/check") lines.push('print(result["verdict"], result["missing_terms"], result["flags"])');
+    if (path === "/v1/nc2/permissions") lines.push(
+      'for cloud in result["clouds"]:', '    for role in cloud["roles"]:',
+      '        print(cloud["cloud"], role["role"], role["source"]["fetched"])');
+    if (path?.includes("/azure/")) lines.push(
+      'for group, entries in result["lists"].items():',
+      '    print(group, [p for p in entries if p.startswith("Microsoft.Storage/")])');
+    if (path?.includes("/aws/")) lines.push('print(result["lists"]["managed_policies"], result["lists"]["roles_created"])');
+  }
   return lines.join("\n").trim();
 }
 
