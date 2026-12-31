@@ -73,6 +73,22 @@ No flags: `supported`. One of `no_artifact` / `claim_terms_missing`: `partial`. 
 `no_evidence`: `unsupported`. A `supported` verdict is a floor, not proof that the work is
 done. Limits: claim 600 characters, evidence 4000 characters, body 64 KiB.
 
+## Guided playground
+
+Each [playground example](https://api.cloudlabworks.dev/#/playground) explains a decision, sends the displayed request when you choose Run, and shows the response JSON. Copy the request as cURL, JavaScript (a module with fetch) or Python 3. No API key is required.
+
+| Try it | What to check |
+| --- | --- |
+| [Backup and restore](https://api.cloudlabworks.dev/#/playground/restore) | Compare a backup log, a repeated claim and a restore test. |
+| [Deployment target](https://api.cloudlabworks.dev/#/playground/release) | Inspect missing terms even when the checker returns supported. A staging log cannot confirm production. |
+| [AWS onboarding](https://api.cloudlabworks.dev/#/playground/aws) | Separate the onboarding policies from the roles created during setup. |
+| [Azure storage](https://api.cloudlabworks.dev/#/playground/azure) | Filter the returned action groups locally. |
+| [Google Cloud roles](https://api.cloudlabworks.dev/#/playground/gcp) | Compare two service accounts and keep optional entries separate. |
+| [Source dates](https://api.cloudlabworks.dev/#/playground/inventory) | Check which roles are available and when each source was fetched. |
+| [Health](https://api.cloudlabworks.dev/#/playground/health) | Check service availability before making a workflow request. |
+
+The guided requests use fictional evidence and public documentation. Permission lookups never inspect or modify your account. The receipt checker evaluates text only. Confirm the result on the actual system.
+
 ## Examples
 
 ```console

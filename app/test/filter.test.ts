@@ -26,11 +26,12 @@ describe("charCount", () => {
 });
 
 describe("routeFromHash", () => {
-  it("maps hashes to pages with permissions as the default", () => {
+  it("opens the playground with existing deep links intact", () => {
     expect(routeFromHash("#/receipts")).toBe("receipts");
     expect(routeFromHash("#receipts")).toBe("receipts");
     expect(routeFromHash("#/permissions")).toBe("permissions");
-    expect(routeFromHash("")).toBe("permissions");
+    expect(routeFromHash("")).toBe("playground");
+    expect(routeFromHash("#/playground/gcp")).toBe("playground");
     expect(routeFromHash("#/nope")).toBe("permissions");
   });
 });

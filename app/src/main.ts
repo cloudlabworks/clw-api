@@ -1,10 +1,12 @@
 import "./style.css";
-import { clear } from "./dom";
+import { renderPlayground } from "./playground";
+import { clear, h } from "./dom";
 import { routeFromHash, type Page } from "./filter";
 import { renderPermissions } from "./permissions-page";
 import { renderReceipts } from "./receipts-page";
 
 const TITLES: Record<Page, string> = {
+  playground: "Playground",
   permissions: "NC2 permissions",
   receipts: "Receipt check",
 };
@@ -20,12 +22,19 @@ function show(): void {
     else link.removeAttribute("aria-current");
   }
   clear(main);
-  if (page === "receipts") renderReceipts(main);
-  else void renderPermissions(main);
+  const root = h("div");
+  main.append(root);
+  if (page === "receipts") renderReceipts(root);
+  else if (page === "playground") renderPlayground(root);
+  else void renderPermissions(root);
   // Move focus to the new page heading on navigation, not on first load.
   if (!first) main.querySelector<HTMLElement>("h1")?.focus();
   first = false;
 }
 
+document.querySelector(".skip-link")?.addEventListener("click", event => {
+  event.preventDefault();
+  main.focus();
+});
 window.addEventListener("hashchange", show);
 show();
